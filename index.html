@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>與舒華的特別時光</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            touch-action: manipulation; /* Prevent double tap zoom on mobile */
+        }
+        .shuhua-bg {
+            background-image: url('https://placehold.co/1000x1200/FADADD/333333?text=Imagine+Shuhua+Here');
+            background-size: cover;
+            background-position: center top;
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.6);
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            transform: scale(0.95);
+            opacity: 0;
+        }
+        .modal-content.show {
+            transform: scale(1);
+            opacity: 1;
+        }
+        .chat-bubble {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 隱藏滾動條 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        /* 遊戲 Canvas */
+        #gameCanvas {
+            cursor: pointer;
+            border-radius: 0.5rem;
+        }
+        .gift-item {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .gift-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(244, 114, 182, 0.4), 0 4px 6px -2px rgba(244, 114, 182, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-pink-50 text-gray-800">
+
+    <div class="container mx-auto max-w-lg min-h-screen flex flex-col shuhua-bg shadow-2xl shadow-pink-200">
+        <!-- 主畫面 -->
+        <main id="main-screen" class="flex flex-col flex-grow justify-end p-6 bg-gradient-to-t from-black/70 via-black/30 to-transparent">
+            <div class="text-center text-white mb-6">
+                <h1 class="text-4xl font-bold tracking-tight">葉舒華</h1>
+                <p class="text-lg font-light text-pink-200">보고 싶었어 (我很想你)</p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="showModal('chat-modal')" class="bg-white/80 backdrop-blur-sm text-pink-600 font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-white transition duration-300">跟她聊天 💬</button>
+                <button onclick="showModal('gift-modal')" class="bg-white/80 backdrop-blur-sm text-pink-600 font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-white transition duration-300">送她禮物 🎁</button>
+                <button onclick="showModal('game-modal')" class="bg-white/80 backdrop-blur-sm text-pink-600 font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-white transition duration-300">玩個小遊戲 🎮</button>
+                <button onclick="showModal('video-modal')" class="bg-pink-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:bg-pink-600 transition duration-300 transform hover:scale-105">和她視訊 📹</button>
+            </div>
+        </main>
+
+        <!-- 互動視窗們 (Modals) -->
+
+        <!-- 聊天 Modal -->
+        <div id="chat-modal" class="fixed inset-0 z-50 flex items-end justify-center p-4 modal-backdrop hidden">
+            <div class="modal-content bg-white w-full max-w-lg h-[90vh] max-h-[700px] rounded-t-3xl shadow-2xl flex flex-col">
+                <div class="p-4 border-b flex justify-between items-center bg-pink-100 rounded-t-3xl">
+                    <h2 class="text-xl font-bold text-pink-700">和舒華聊天中...</h2>
+                    <button onclick="hideAllModals()" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+                </div>
+                <div id="chat-box" class="flex-grow p-4 overflow-y-auto no-scrollbar space-y-4">
+                    <!-- 聊天內容會在這裡 -->
+                    <div class="chat-bubble flex justify-start">
+                        <div class="bg-gray-200 rounded-lg p-3 max-w-xs">
+                            <p>嗨！想跟我說什麼嗎？</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 border-t bg-white">
+                    <div class="flex gap-2">
+                        <input type="text" id="chat-input" class="flex-grow border rounded-full py-2 px-4 focus:outline-none focus:ring-2 focus:ring-pink-400" placeholder="輸入訊息..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                        <button onclick="sendChatMessage()" class="bg-pink-500 text-white font-bold py-2 px-5 rounded-full hover:bg-pink-600 transition">傳送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 送禮物 Modal -->
+        <div id="gift-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+            <div class="modal-content bg-white w-full max-w-md rounded-2xl shadow-2xl p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-pink-700">送一個驚喜給她</h2>
+                    <button onclick="hideAllModals()" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+                </div>
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div onclick="giveGift('珍珠奶茶', '是你特地為我準備的嗎？謝謝你，好貼心... ❤️')" class="gift-item p-4 bg-pink-100 rounded-lg cursor-pointer">
+                        <div class="text-4xl mb-2">🥤</div>
+                        <p class="font-semibold">珍珠奶茶</p>
+                    </div>
+                    <div onclick="giveGift('可愛髮箍', '哇，好可愛的髮箍，謝謝你，我會好好珍惜的。😉')" class="gift-item p-4 bg-pink-100 rounded-lg cursor-pointer">
+                        <div class="text-4xl mb-2">🎀</div>
+                        <p class="font-semibold">可愛髮箍</p>
+                    </div>
+                    <div onclick="giveGift('舒服的枕頭', '謝謝你這麼關心我，有了這個枕頭，一定能睡個好覺。😴')" class="gift-item p-4 bg-pink-100 rounded-lg cursor-pointer">
+                        <div class="text-4xl mb-2">☁️</div>
+                        <p class="font-semibold">舒服的枕頭</p>
+                    </div>
+                    <div onclick="giveGift('寫給她的信', '謝謝你的信，我會一個字一個字、慢慢地讀完的。🥰')" class="gift-item p-4 bg-pink-100 rounded-lg cursor-pointer">
+                        <div class="text-4xl mb-2">💌</div>
+                        <p class="font-semibold">寫給她的信</p>
+                    </div>
+                </div>
+                 <div id="gift-response" class="mt-4 text-center text-pink-600 font-medium h-6"></div>
+            </div>
+        </div>
+
+        <!-- 小遊戲 Modal -->
+        <div id="game-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden">
+             <div class="modal-content bg-white w-full max-w-lg rounded-2xl shadow-2xl p-6 flex flex-col items-center">
+                <div class="w-full flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-pink-700">幫舒華接食物！</h2>
+                    <button onclick="hideAllModals()" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+                </div>
+                <p class="mb-2 text-gray-600">移動下方的手接住掉下來的食物，避開花椰菜！🥦</p>
+                <div id="game-container" class="w-full h-96 bg-blue-200 rounded-lg relative overflow-hidden">
+                    <canvas id="gameCanvas"></canvas>
+                </div>
+                <div class="mt-4 text-xl font-bold">分數: <span id="score">0</span></div>
+             </div>
+        </div>
+
+        <!-- 視訊 Modal -->
+        <div id="video-modal" class="fixed inset-0 z-50 flex items-center justify-center p-0 md:p-4 modal-backdrop hidden">
+            <div class="modal-content bg-black w-full h-full md:max-w-md md:rounded-2xl shadow-2xl flex flex-col justify-between overflow-hidden relative">
+                <!-- "Video" feed -->
+                <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://placehold.co/600x800/E2A9B5/FFFFFF?text=Shuhua+on+video+call...');">
+                </div>
+
+                <!-- Header info -->
+                <div class="relative p-4 text-white bg-gradient-to-b from-black/50 to-transparent">
+                    <h2 class="text-2xl font-bold">舒華</h2>
+                    <p id="video-timer" class="text-lg">連線中...</p>
+                </div>
+
+                <!-- Controls -->
+                <div class="relative p-6 flex justify-center items-center space-x-6 bg-gradient-to-t from-black/50 to-transparent">
+                    <button class="bg-white/20 p-4 rounded-full text-2xl">🎤</button>
+                    <button onclick="hideAllModals()" class="bg-red-500 p-5 rounded-full text-3xl transform hover:scale-110 transition">📞</button>
+                    <button class="bg-white/20 p-4 rounded-full text-2xl">🔁</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Modal 控制 ---
+        const modals = document.querySelectorAll('.modal-backdrop');
+        let videoCallInterval;
+        let videoCallSeconds;
+        const videoTimerEl = document.getElementById('video-timer');
+
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                   modal.querySelector('.modal-content').classList.add('show');
+                   if (modalId === 'game-modal') {
+                       startGame();
+                   }
+                   if (modalId === 'video-modal') {
+                       startVideoCall();
+                   }
+                }, 10);
+            }
+        }
+
+        function hideAllModals() {
+            modals.forEach(modal => {
+                if (!modal.classList.contains('hidden')) {
+                    const content = modal.querySelector('.modal-content');
+                    content.classList.remove('show');
+                    setTimeout(() => {
+                        modal.classList.add('hidden');
+                        if (modal.id === 'game-modal') {
+                            stopGame();
+                        }
+                        if (modal.id === 'video-modal') {
+                            stopVideoCall();
+                        }
+                    }, 300);
+                }
+            });
+        }
+        
+        // 點擊背景關閉
+        modals.forEach(modal => {
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) {
+                    hideAllModals();
+                }
+            });
+        });
+
+        // --- 聊天功能 ---
+        const chatBox = document.getElementById('chat-box');
+        const chatInput = document.getElementById('chat-input');
+
+        const responses = {
+            "你好": ["嗨，很高興你來了，今天一切都好嗎？", "你來啦～我一直在等你呢。", "你好呀，看到你的訊息，感覺心情都變好了。"],
+            "在做什麼": ["在窗邊安靜地看著雲，也想著你。", "在練習彈吉他，想著有一天能彈給你聽。", "什麼也沒做，就只是...在想事情而已。你呢？"],
+            "吃": ["還沒呢，你吃了嗎？要記得按時吃飯喔。", "剛泡了一杯熱茶，感覺很溫暖，你要不要也喝一杯？", "如果你在我身邊，我會想親手做點心給你吃。"],
+            "漂亮": ["你...你這麼說，我會害羞的...謝謝你。", "是因為你的眼裡有我，我才看起來這麼好吧？", "謝謝你的稱讚，但我覺得...你溫柔的心才是最美的。"],
+            "加油": ["嗯，我們一起努力。但答應我，不要太累了好嗎？", "謝謝你，你的鼓勵對我來說，是比任何東西都珍貴的禮物。", "有你為我加油，我就覺得什麼困難都能克服了。"],
+            "累": ["辛苦了...真的辛苦了。什麼都別想，在我這裡好好休息一下吧。", "如果可以，真想給你一個溫暖的擁抱。記得好好照顧自己。", "別硬撐著，累了就停下來，我會一直在這裡陪你的。"],
+            "掰掰": ["要走了嗎...那...路上小心，我會想你的。", "晚安，希望你今晚能有個好夢，夢裡有我。", "嗯，下次還要再來跟我說話喔，約好了。"]
+        };
+
+        function sendChatMessage() {
+            const userInput = chatInput.value.trim();
+            if (userInput === '') return;
+
+            // 顯示使用者訊息
+            appendMessage(userInput, 'user');
+            chatInput.value = '';
+
+            // 模擬舒華回覆
+            setTimeout(() => {
+                const shuhuaResponse = getShuhuaResponse(userInput);
+                appendMessage(shuhuaResponse, 'shuhua');
+            }, 1000 + Math.random() * 500);
+        }
+
+        function getShuhuaResponse(input) {
+            const lowerInput = input.toLowerCase();
+
+            // 調整判斷順序，讓回應更精準
+            if (lowerInput.includes("掰掰") || lowerInput.includes("再見") || lowerInput.includes("晚安")) {
+                return responses["掰掰"][Math.floor(Math.random() * responses["掰掰"].length)];
+            }
+            if (lowerInput.includes("累") || lowerInput.includes("辛苦")) {
+                 if (lowerInput.includes("不累") || lowerInput.includes("不會")) {
+                    return "那就好，看到你有精神我也很開心。";
+                }
+                return responses["累"][Math.floor(Math.random() * responses["累"].length)];
+            }
+            if (lowerInput.includes("加油")) {
+                return responses["加油"][Math.floor(Math.random() * responses["加油"].length)];
+            }
+            if (lowerInput.includes("漂亮") || lowerInput.includes("美") || lowerInput.includes("可愛")) {
+                 if (lowerInput.includes("不漂亮") || lowerInput.includes("不可愛")) {
+                    return "怎麼會呢...不過，只要是你說的，我都聽。";
+                }
+                return responses["漂亮"][Math.floor(Math.random() * responses["漂亮"].length)];
+            }
+            if (lowerInput.includes("吃")) {
+                return responses["吃"][Math.floor(Math.random() * responses["吃"].length)];
+            }
+            if (lowerInput.includes("在做什麼") || lowerInput.includes("在幹嘛")) {
+                return responses["在做什麼"][Math.floor(Math.random() * responses["在做什麼"].length)];
+            }
+            if (lowerInput.includes("你好") || lowerInput.includes("嗨") || lowerInput.includes("哈囉")) {
+                return responses["你好"][Math.floor(Math.random() * responses["你好"].length)];
+            }
+
+            // 預設回覆
+            const defaultResponses = ["嗯...可以讓我想一想，再好好回答你嗎？", "我靜靜地聽著，你可以多說一點沒關係。", "呵呵，你說話的樣子，真可愛。", "謝謝你願意把心事告訴我。", "能像這樣跟你聊天，我真的很開心。"];
+            return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+        }
+
+        function appendMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('chat-bubble', 'flex');
+            
+            const bubble = document.createElement('div');
+            bubble.classList.add('rounded-lg', 'p-3', 'max-w-xs');
+            bubble.textContent = text;
+
+            if (sender === 'user') {
+                messageDiv.classList.add('justify-end');
+                bubble.classList.add('bg-pink-500', 'text-white');
+            } else {
+                messageDiv.classList.add('justify-start');
+                bubble.classList.add('bg-gray-200');
+            }
+            
+            messageDiv.appendChild(bubble);
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight; // 自動滾動到底部
+        }
+
+        // --- 送禮物功能 ---
+        function giveGift(giftName, responseText) {
+            const responseEl = document.getElementById('gift-response');
+            responseEl.textContent = `舒華收到了你的 ${giftName}！`;
+            setTimeout(() => {
+                responseEl.textContent = responseText;
+            }, 1500);
+        }
+        
+        // --- 視訊通話功能 ---
+        function startVideoCall() {
+            videoCallSeconds = 0;
+            if (!videoTimerEl) return;
+            videoTimerEl.textContent = '00:00';
+            videoCallInterval = setInterval(() => {
+                videoCallSeconds++;
+                const minutes = Math.floor(videoCallSeconds / 60).toString().padStart(2, '0');
+                const seconds = (videoCallSeconds % 60).toString().padStart(2, '0');
+                videoTimerEl.textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function stopVideoCall() {
+            clearInterval(videoCallInterval);
+            if (videoTimerEl) {
+                videoTimerEl.textContent = '連線中...';
+            }
+        }
+
+        // --- 小遊戲功能 ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('game-container');
+        const scoreEl = document.getElementById('score');
+
+        let score;
+        let player;
+        let items;
+        let gameInterval;
+        let isGameRunning = false;
+
+        function resizeCanvas() {
+            canvas.width = gameContainer.clientWidth;
+            canvas.height = gameContainer.clientHeight;
+        }
+
+        function initGame() {
+            score = 0;
+            scoreEl.textContent = score;
+            player = {
+                x: canvas.width / 2 - 25,
+                y: canvas.height - 40,
+                width: 50,
+                height: 20,
+                emoji: '🙌'
+            };
+            items = [];
+            spawnItem();
+        }
+        
+        const foodEmojis = ['🍔', '🍕', '🍣', '🍙', '🍩', '🍰'];
+        const badEmoji = '🥦';
+
+        function spawnItem() {
+            const isBad = Math.random() < 0.2; // 20% 機率是花椰菜
+            const emoji = isBad ? badEmoji : foodEmojis[Math.floor(Math.random() * foodEmojis.length)];
+            items.push({
+                x: Math.random() * (canvas.width - 30),
+                y: -30,
+                size: 30,
+                speed: 2 + Math.random() * 2,
+                emoji: emoji,
+                isBad: isBad
+            });
+        }
+
+        function updateGame() {
+            // 清除畫布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 畫玩家
+            ctx.font = '24px serif';
+            ctx.fillText(player.emoji, player.x, player.y + player.height);
+
+            // 更新和畫物品
+            for (let i = items.length - 1; i >= 0; i--) {
+                const item = items[i];
+                item.y += item.speed;
+
+                ctx.font = '24px serif';
+                ctx.fillText(item.emoji, item.x, item.y);
+                
+                // 碰撞檢測
+                if (item.y > player.y - item.size && item.x > player.x - item.size / 2 && item.x < player.x + player.width - item.size/2) {
+                    if (item.isBad) {
+                        score -= 5;
+                    } else {
+                        score += 10;
+                    }
+                    scoreEl.textContent = score;
+                    items.splice(i, 1); // 移除物品
+                } else if (item.y > canvas.height) {
+                    items.splice(i, 1);
+                }
+            }
+
+            // 每隔一段時間產生新物品
+            if (Math.random() < 0.03) {
+                spawnItem();
+            }
+        }
+
+        function gameLoop() {
+            if (!isGameRunning) return;
+            updateGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            if (isGameRunning) return;
+            isGameRunning = true;
+            resizeCanvas();
+            initGame();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // 滑鼠/觸控控制
+            function movePlayer(clientX) {
+                const rect = canvas.getBoundingClientRect();
+                let newX = clientX - rect.left - player.width / 2;
+                // 邊界限制
+                if (newX < 0) newX = 0;
+                if (newX > canvas.width - player.width) newX = canvas.width - player.width;
+                player.x = newX;
+            }
+
+            canvas.addEventListener('mousemove', (e) => movePlayer(e.clientX));
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                movePlayer(e.touches[0].clientX);
+            });
+            
+            gameLoop();
+        }
+        
+        function stopGame() {
+             isGameRunning = false;
+             window.removeEventListener('resize', resizeCanvas);
+        }
+
+    </script>
+</body>
+</html>
+
+
+
+
